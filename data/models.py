@@ -20,7 +20,14 @@ class Good(Base):
     delivery_date = Column(DateTime, nullable=False)
     collection_date = Column(DateTime, nullable=False)
   
-  
+class Journal(Base):
+    __tablename__ = 'journal'
+    
+    id = Column(Integer, primary_key=True)
+    request = Column(String(250), nullable=True)
+    err_code = Column(Integer, nullable=True)
+    timestamp = Column(DateTime, nullable=False)
+
 def init_db():
     Base.metadata.create_all(engine)
 
