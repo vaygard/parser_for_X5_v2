@@ -1,2 +1,4 @@
 .venv
 data/snatch.db
+.pytest_cache
+__pycache__
