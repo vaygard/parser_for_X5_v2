@@ -1,6 +1,52 @@
 import re
+from datetime import datetime
 from typing import Optional, Union, List, Dict
 
+
+def ozon_date_to_datetime(date_str: str) -> datetime:
+    
+    if not date_str:
+        return datetime.now()
+    
+    months = {
+        'января': 1, 'февраля': 2, 'марта': 3, 'апреля': 4,
+        'мая': 5, 'июня': 6, 'июля': 7, 'августа': 8,
+        'сентября': 9, 'октября': 10, 'ноября': 11, 'декабря': 12
+    }
+    
+    date_str = date_str.strip().lower()
+    
+    match = re.match(r'^(\d{1,2})\s+([а-я]+)(?:\s+(\d{4}))?$', date_str)
+    
+    if not match:
+        print(f"⚠️ Не удалось распарсить дату: {date_str}")
+        return datetime.now()
+    
+    day = int(match.group(1))
+    month_name = match.group(2)
+    year = int(match.group(3)) if match.group(3) else datetime.now().year
+    
+    if month_name not in months:
+        print(f"⚠️ Неизвестный месяц: {month_name}")
+        return datetime.now()
+    
+    month = months[month_name]
+    
+    try:
+        return datetime(year, month, day)
+    except ValueError as e:
+        print(f"⚠️ Некорректная дата: {day}.{month}.{year} - {e}")
+        return datetime.now()
+
+def parse_delivery_date(date_str: str) -> datetime:
+
+    dt = ozon_date_to_datetime(date_str)
+    now = datetime.now()
+    
+    if dt < now and dt.month < 6: 
+        dt = dt.replace(year=now.year + 1)
+    
+    return dt
 
 def extract_number(text: Optional[str]) -> Optional[Union[float, int]]:    
     cleaned = re.sub(r'\s+', '', text)
