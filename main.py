@@ -34,7 +34,6 @@ def main():
         stats['total'] = len(cards)
         print(stats['total'])
 
-        product = {}
         
         def parse_single_card(card):
             name_element = card.locator('span.tsBody500Medium').first
@@ -49,8 +48,8 @@ def main():
             if not name_text or not name_text.strip():
                 return None
             
-            product['name'] = name_text.strip()
-            print(product['name'])
+            product = name_text.strip()
+            print(product)
         
         for index, card in enumerate(cards, 1):
                 card.scroll_into_view_if_needed()
