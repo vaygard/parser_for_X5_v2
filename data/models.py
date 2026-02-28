@@ -7,7 +7,7 @@ engine = create_engine('sqlite:///data/snatch.db')
 
 Base = declarative_base()
 
-class Good(Base):
+class Product(Base):
     __tablename__ = 'goods'
 
     id = Column(Integer, primary_key=True)
@@ -19,6 +19,7 @@ class Good(Base):
     marketplace = Column(String(250), nullable=False)
     delivery_date = Column(DateTime, nullable=False)
     collection_date = Column(DateTime, nullable=False)
+    link = Column(String(250), nullable=False)
   
 class Journal(Base):
     __tablename__ = 'journal'
