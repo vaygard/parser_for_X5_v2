@@ -1,8 +1,8 @@
 from playwright.sync_api import sync_playwright
 from playwright_stealth import Stealth
-from data.models import init_db, Session
+from data.models import db_Model
 import os
-from parser.parser_funcs import parse_current_page, ozon_date_to_datetime
+from parser.parser_funcs import Parser
 from data.models import Product
 from datetime import datetime
 
@@ -10,7 +10,7 @@ from datetime import datetime
 def main():
 
     if not os.path.exists('data/snatch.db'):
-        init_db()
+        db_Model.init_db()
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=False)
@@ -24,12 +24,11 @@ def main():
         page.get_by_placeholder("Искать на Ozon").fill("Гидрогелевая пленка для iPhone 17 Pro")
         page.locator('button[aria-label="Поиск"]').click() 
         page.wait_for_selector('.tile-root', timeout=100000, state='attached')
-
-        #time.sleep(10)
-        products = parse_current_page(page)
+        Parse = Parser()
+        products = Parse.parse_current_page(page)
         browser.close()
 
-        session = Session()
+        session = db_Model.Session()
 
         def save_to_db(products, session):
             saved_count = 0
@@ -43,7 +42,7 @@ def main():
                     reviews=product['reviews'],
                     marketplace='Ozon',
                     collection_date=datetime.now(),
-                    delivery_date=ozon_date_to_datetime(product['delivery_date']),
+                    delivery_date=Parse.ozon_date_to_datetime(product['delivery_date']),
                     link=product['link'][:500]
                 )
                 session.add(new_product)

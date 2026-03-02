@@ -1,7 +1,8 @@
-from data.models import Session, Product
+from data.models import Model, Product
 
 def show_all_products():
-    session = Session()
+    db_Model = Model()
+    session = db_Model.Session()
     
     try:
         # Получаем все товары

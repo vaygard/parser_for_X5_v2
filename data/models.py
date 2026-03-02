@@ -3,11 +3,19 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 
-engine = create_engine('sqlite:///data/snatch.db')
+class Model:
+    def __init__(self, engine=create_engine('sqlite:///data/snatch.db'),
+                Base=declarative_base()):
+        self.engine = engine
+        self.Base = Base
+        self.Session = sessionmaker(autocommit=False, autoflush=False, bind=self.engine)
+    
+    def init_db(self):
+        self.Base.metadata.create_all(self.engine)
 
-Base = declarative_base()
+db_Model = Model()
 
-class Product(Base):
+class Product(db_Model.Base):
     __tablename__ = 'goods'
 
     id = Column(Integer, primary_key=True)
@@ -21,16 +29,11 @@ class Product(Base):
     collection_date = Column(DateTime, nullable=False)
     link = Column(String(250), nullable=False)
   
-class Journal(Base):
+class Journal(db_Model.Base):
     __tablename__ = 'journal'
     
     id = Column(Integer, primary_key=True)
     request = Column(String(250), nullable=True)
     err_code = Column(Integer, nullable=True)
     timestamp = Column(DateTime, nullable=False)
-
-def init_db():
-    Base.metadata.create_all(engine)
-
-Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
