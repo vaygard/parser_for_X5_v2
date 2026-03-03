@@ -3,14 +3,17 @@ from playwright_stealth import Stealth
 from data.models import db_Model
 import os
 from parser.parser_funcs import Parser
-from data.models import Product
-from datetime import datetime
 
 
 def main():
 
     if not os.path.exists('data/snatch.db'):
         db_Model.init_db()
+
+    session = db_Model.Session()
+    print('Введите запрос:')
+    call = str(input())
+
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=False)
@@ -21,38 +24,13 @@ def main():
     
         page.goto("https://ozon.ru")
         page.get_by_placeholder("Искать на Ozon").click()
-        page.get_by_placeholder("Искать на Ozon").fill("Гидрогелевая пленка для iPhone 17 Pro")
+        page.get_by_placeholder("Искать на Ozon").fill(call)
         page.locator('button[aria-label="Поиск"]').click() 
         page.wait_for_selector('.tile-root', timeout=100000, state='attached')
-        Parse = Parser()
-        products = Parse.parse_current_page(page)
-        browser.close()
-
-        session = db_Model.Session()
-
-        def save_to_db(products, session):
-            saved_count = 0
-            for product in products:
-
-                new_product = Product(
-                    name=product['name'][:250],
-                    price=float(product['old_price']),
-                    disc_price=float(product['price']),
-                    rating=product['rating'],
-                    reviews=product['reviews'],
-                    marketplace='Ozon',
-                    collection_date=datetime.now(),
-                    delivery_date=Parse.ozon_date_to_datetime(product['delivery_date']),
-                    link=product['link'][:500]
-                )
-                session.add(new_product)
-                saved_count += 1
-                session.commit()
-            return saved_count
-        
-    count = save_to_db(products, session)     
+        Parse = Parser(session=session)
+        Parse.parse_current_page(page)
+        browser.close()   
     
     session.close()
-    print(f'Сохранено {count} новых товаров')
 if __name__ == "__main__":
     main()

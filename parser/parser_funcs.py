@@ -1,10 +1,34 @@
 import re
 from datetime import datetime
 from typing import Optional, Union, List, Dict
-
+from data.models import Product
 
 class Parser:
 
+    def __init__(self, session):
+        self.session=session
+
+    def save_to_db(self, products, session):
+            saved_count = 0
+            for product in products:
+
+                new_product = Product(
+                    name=product['name'][:250],
+                    price=float(product['old_price']),
+                    disc_price=float(product['price']),
+                    rating=product['rating'],
+                    reviews=product['reviews'],
+                    marketplace='Ozon',
+                    collection_date=datetime.now(),
+                    delivery_date=self.ozon_date_to_datetime(product['delivery_date']),
+                    link=product['link'][:500]
+                )
+                session.add(new_product)
+                saved_count += 1
+                session.commit()
+            products.clear()
+            return saved_count
+    
     def get_card_id(self, card):
         link = card.locator('a.tile-clickable-element').first
         if link.count() > 0:
@@ -85,7 +109,7 @@ class Parser:
 
         return product    
     
-    def parse_current_page(self, page, timeout: int = 30000, max_scrolls: int = 1) -> List[Dict]:
+    def parse_current_page(self, page, timeout: int = 30000, max_scrolls: int = 10) -> List[Dict]:
         products = []
         processed_ids = set()
         scroll_attempts = 0
@@ -127,6 +151,8 @@ class Parser:
             if no_new_cards_count == 0:
                 page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                 page.wait_for_timeout(2000)
+
+            self.save_to_db(products=products, session=self.session)
 
         return products
 
