@@ -6,7 +6,10 @@ from data.models import Product
 class Parser:
 
     def __init__(self, session):
-        self.session=session
+        self.session = session
+        self.count = 0
+        self.timeout = 30000
+        self.max_scrolls = 10
 
     def save_to_db(self, products, session):
             saved_count = 0
@@ -63,33 +66,24 @@ class Parser:
         price_text = price_element.text_content()
         product['price'] = self.extract_number(price_text)
 
-        old_price_element = card.locator('span.tsBodyControl400Small.c35_3_12-b').first
-
-        if old_price_element.count() == 0:
-            old_price_element = card.locator('span[class*="c35_3_12-b"]').first
-
+        old_price_element = card.locator('span[class*="c35_3_12-b"]').first
         old_price_text = old_price_element.text_content()
         product['old_price'] = self.extract_number(old_price_text)
 
-        rating_element = card.locator('span[style*="textPremium"]').first
-
-        if rating_element.count() == 0:
-            rating_element = card.locator('[class*="rating"]').first            
+        rating_element = card.locator('span[style*="textPremium"]').first           
 
         if rating_element.count() > 0:
             rating_text = rating_element.text_content()
             product['rating'] = float(rating_text.replace(',', '.')) if rating_text else None            
 
         reviews_element = card.locator('span[style*="textSecondary"]').first
-
-        if reviews_element.count() == 0:
-            reviews_element = card.locator('span:has-text("отзыв")').first            
-
+        
         if reviews_element.count() > 0:
             reviews_text = reviews_element.text_content()
             product['reviews'] = self.extract_number(reviews_text)
         else:
             product['reviews'] = None                
+        
         delivery_selectors = [
             '.b25_6_0-a9',
             '[class*="delivery"]',
@@ -109,17 +103,16 @@ class Parser:
 
         return product    
     
-    def parse_current_page(self, page, timeout: int = 30000, max_scrolls: int = 10) -> List[Dict]:
+    def parse_current_page(self, page) -> List[Dict]:
         products = []
         processed_ids = set()
         scroll_attempts = 0
         no_new_cards_count = 0
         last_card_count = 0
 
-        page.wait_for_selector('.tile-root', timeout=timeout, state='attached')
-        page.wait_for_timeout(2000)
+        page.wait_for_selector('.tile-root', timeout=self.timeout, state='attached')
 
-        while scroll_attempts < max_scrolls and no_new_cards_count < 3:
+        while scroll_attempts < self.max_scrolls and no_new_cards_count < 3:
             scroll_attempts += 1
 
             current_cards = page.locator('.tile-root').all()
@@ -139,9 +132,6 @@ class Parser:
                 if card_id in processed_ids:
                     continue
 
-                card.scroll_into_view_if_needed()
-                page.wait_for_timeout(200)
-
                 product = self.parse_single_card(card)
 
                 if product:
@@ -150,10 +140,9 @@ class Parser:
 
             if no_new_cards_count == 0:
                 page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-                page.wait_for_timeout(2000)
 
-            self.save_to_db(products=products, session=self.session)
-
+            self.count += self.save_to_db(products=products, session=self.session)
+        print(f'Сохранено {self.count} новых записей')
         return products
 
     def ozon_date_to_datetime(self, date_str: str) -> datetime:
