@@ -24,37 +24,40 @@ def main():
 
         page.goto(BASE_URL, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT)
 
-        # Даем Vue время загрузить данные магазинов
+       
         page.wait_for_timeout(LOAD_DELAY)
 
         shops = page.evaluate("""
-        () => {
-            function findVueWithShops() {
-                const elements = Array.from(document.querySelectorAll("*"));
+            () => {
+                const vueBlocks = Array.from(document.querySelectorAll("*"))
+                    .map(element => element.__vue__)
+                    .filter(Boolean);
 
-                for (const el of elements) {
-                    if (el.__vue__ && el.__vue__.shops) {
-                        return el.__vue__;
-                    }
+                const marketBlock = vueBlocks.find(block => Array.isArray(block.shops));
+
+                if (!marketBlock) {
+                    return [];
                 }
 
-                return null;
+                return marketBlock.shops.map(item => ({
+                    network: "О’КЕЙ",
+                    name: item.name ?? "",
+                    address: item.address ?? "",
+                    url: item.url ?? "",
+                    latitude: item.latitude ?? item.lat ?? "",
+                    longitude: item.longitude ?? item.lon ?? item.lng ?? "",
+                    metro: item.metro
+                        ? item.metro.map(station => station.name).join("; ")
+                        : "",
+                    phone: item.phone
+                        ? item.phone.map(phone => phone.label).join("; ")
+                        : "",
+                    work_time: item.time?.label ?? "",
+                    features: item.features
+                        ? item.features.map(feature => feature.name).join("; ")
+                        : ""
+                }));
             }
-
-            const vue = findVueWithShops();
-
-            if (!vue) {
-                return [];
-            }
-
-            return vue.shops.map(shop => ({
-                name: shop.name || "",
-                address: shop.address || "",
-                url: shop.url || "",
-                latitude: shop.latitude || shop.lat || "",
-                longitude: shop.longitude || shop.lon || shop.lng || ""
-            }));
-        }
         """)
 
         print("Найдено магазинов:", len(shops))
