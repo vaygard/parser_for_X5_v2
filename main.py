@@ -1,8 +1,18 @@
 from playwright.sync_api import sync_playwright
 import pandas as pd
+from pathlib import Path
 
-URL = "https://www.okmarket.ru/stores/moskva/"
+BASE_URL = "https://www.okmarket.ru/stores/moskva/"
+OUTPUT_FILE = Path("okmarket_shops.csv")
+PAGE_TIMEOUT = 60_000
+LOAD_DELAY = 10_000
 
+def save_to_csv(data, file_path):
+    """
+    Сохраняет собранные данные в CSV.
+    """
+    df = pd.DataFrame(data)
+    df.to_csv(file_path, index=False, encoding="utf-8-sig")
 
 def main():
     with sync_playwright() as p:
@@ -12,10 +22,10 @@ def main():
             viewport={"width": 1920, "height": 1080}
         )
 
-        page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+        page.goto(BASE_URL, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT)
 
         # Даем Vue время загрузить данные магазинов
-        page.wait_for_timeout(10000)
+        page.wait_for_timeout(LOAD_DELAY)
 
         shops = page.evaluate("""
         () => {
@@ -53,7 +63,7 @@ def main():
             print(shop["name"], "|", shop["address"])
 
         browser.close()
-        pd.DataFrame(shops).to_csv("okmarket_shops.csv", index=False, encoding="utf-8-sig")
+        save_to_csv(shops, OUTPUT_FILE)
 
 if __name__ == "__main__":
     main()
